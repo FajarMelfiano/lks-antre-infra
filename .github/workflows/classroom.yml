@@ -1,0 +1,86 @@
+# WARNING: DO NOT MODIFY/EDIT/CHANGE OTHERWISE YOU'LL LOSE YOUR POINTS
+
+name: Autograding Tests
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  checks: write
+  actions: read
+  contents: read
+
+jobs:
+  autograding:
+    name: Run Autograding Tests
+    runs-on: ubuntu-latest
+    if: github.actor != 'github-classroom[bot]'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+
+      - name: "[Root] main.tf, variables.tf, outputs.tf untouched"
+        id: root-untouched
+        uses: classroom-resources/autograding-command-grader@v1
+        with:
+          test-name: "[Root] root module untouched"
+          command: bash .github/scripts/check-root-untouched.sh
+          timeout: 2
+          max-score: 10
+
+      - name: "[Backend] S3 remote state"
+        id: backend
+        uses: classroom-resources/autograding-command-grader@v1
+        with:
+          test-name: "[Backend] S3 remote state"
+          command: bash .github/scripts/check-backend.sh
+          timeout: 2
+          max-score: 15
+
+      - name: "[Terraform] fmt and validate"
+        id: terraform
+        uses: classroom-resources/autograding-command-grader@v1
+        with:
+          test-name: "[Terraform] fmt and validate"
+          command: bash .github/scripts/check-terraform.sh
+          timeout: 5
+          max-score: 25
+
+      - name: "[TODO] all TODO resolved"
+        id: todo
+        uses: classroom-resources/autograding-command-grader@v1
+        with:
+          test-name: "[TODO] all TODO resolved"
+          command: bash .github/scripts/check-todo.sh
+          timeout: 2
+          max-score: 20
+
+      - name: "[Run] deploy.yml succeeded"
+        id: run-deploy
+        uses: classroom-resources/autograding-command-grader@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          test-name: "[Run] deploy.yml succeeded"
+          command: bash .github/scripts/check-workflow-run.sh deploy.yml
+          timeout: 2
+          max-score: 30
+
+      - name: Autograding Reporter
+        uses: classroom-resources/autograding-grading-reporter@v1
+        if: always()
+        env:
+          ROOT-UNTOUCHED_RESULTS: ${{ steps.root-untouched.outputs.result }}
+          BACKEND_RESULTS: ${{ steps.backend.outputs.result }}
+          TERRAFORM_RESULTS: ${{ steps.terraform.outputs.result }}
+          TODO_RESULTS: ${{ steps.todo.outputs.result }}
+          RUN-DEPLOY_RESULTS: ${{ steps.run-deploy.outputs.result }}
+        with:
+          runners: root-untouched,backend,terraform,todo,run-deploy
