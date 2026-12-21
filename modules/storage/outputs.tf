@@ -1,4 +1,4 @@
 output "assets_bucket_name" {
-  value      = aws_s3_bucket.assets.bucket
+  value      = data.aws_s3_bucket.assets.bucket
   depends_on = [aws_s3_bucket_policy.alb_logs]
 }

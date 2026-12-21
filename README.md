@@ -38,3 +38,8 @@ terraform init -backend=false && terraform validate
 ```
 
 Push to `main` to run `deploy.yml` (plan + apply) and the autograder.
+
+## AWS Academy Learner Lab Note
+
+AWS Academy's Organization Service Control Policy (SCP) explicitly blocks `s3:GetBucketObjectLockConfiguration`, which the Terraform `aws_s3_bucket` resource calls during state refresh. For that reason, `modules/storage/main.tf` provisions the assets bucket shell via `aws_cloudformation_stack` and exposes it through `data.aws_s3_bucket.assets` — keep that shell and attach your encryption and lifecycle resources to `data.aws_s3_bucket.assets.id`.
+
