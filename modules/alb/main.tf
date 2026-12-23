@@ -16,12 +16,18 @@ resource "aws_lb_target_group" "this" {
 
 resource "aws_lb_listener" "http" {
   # TODO: Configure HTTP port 80 listener on aws_lb.this forwarding default traffic to frontend (see Section 4.11)
+
+  tags = { Name = "${var.prefix}-http-listener" }
 }
 
 resource "aws_lb_listener_rule" "notifier" {
   # TODO: Configure listener rule (priority 20) forwarding /api/notify/* to notifier (see Section 4.11)
+
+  tags = { Name = "${var.prefix}-notifier-rule" }
 }
 
 resource "aws_lb_listener_rule" "api" {
   # TODO: Configure listener rule (priority 10) forwarding /api/* to queue-api (see Section 4.11)
+
+  tags = { Name = "${var.prefix}-api-rule" }
 }
