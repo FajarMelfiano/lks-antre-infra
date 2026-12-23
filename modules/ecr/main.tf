@@ -1,14 +1,14 @@
 resource "aws_ecr_repository" "this" {
-  for_each             = toset(var.repositories)
-  name                 = "${var.prefix}-${each.key}"
-  image_tag_mutability = "MUTABLE"
-  force_delete         = true
+  for_each = toset(var.repositories)
 
-  image_scanning_configuration {
-    scan_on_push = false # TODO: check the module specification (Section 4.10)
-  }
+  # TODO: Configure ECR repository (name, image_tag_mutability, force_delete,
+  #       image_scanning_configuration with scan_on_push) (see Section 4.10)
 
   tags = { Name = "${var.prefix}-${each.key}" }
 }
 
-# TODO: Add aws_ecr_lifecycle_policy for every repository that keeps only the last 10 images (Section 4.10)
+resource "aws_ecr_lifecycle_policy" "this" {
+  for_each = aws_ecr_repository.this
+
+  # TODO: Add lifecycle policy keeping only the last 10 images per repository (see Section 4.10)
+}

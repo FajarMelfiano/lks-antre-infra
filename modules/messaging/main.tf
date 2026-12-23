@@ -1,19 +1,14 @@
 resource "aws_sqs_queue" "dlq" {
-  name                      = "${var.prefix}-ticket-events-dlq"
-  message_retention_seconds = 604800 # 7 days
-  sqs_managed_sse_enabled   = true
-  tags                      = { Name = "${var.prefix}-ticket-events-dlq" }
+  # TODO: Configure Dead Letter Queue "${var.prefix}-ticket-events-dlq"
+  #       (name, message_retention_seconds = 604800, sqs_managed_sse_enabled = true) (see Section 4.7)
+
+  tags = { Name = "${var.prefix}-ticket-events-dlq" }
 }
 
 resource "aws_sqs_queue" "main" {
-  name                       = "${var.prefix}-ticket-events"
-  visibility_timeout_seconds = 60
-  message_retention_seconds  = 172800 # 2 days
-  receive_wait_time_seconds  = 20
-  sqs_managed_sse_enabled    = true
-  redrive_policy = jsonencode({
-    deadLetterTargetArn = aws_sqs_queue.dlq.arn # TODO: verify ARN vs URL in Section 4.7
-    maxReceiveCount     = 3
-  })
+  # TODO: Configure main queue "${var.prefix}-ticket-events" (name, visibility_timeout_seconds,
+  #       message_retention_seconds, receive_wait_time_seconds, sqs_managed_sse_enabled,
+  #       redrive_policy -> aws_sqs_queue.dlq.arn) (see Section 4.7)
+
   tags = { Name = "${var.prefix}-ticket-events" }
 }

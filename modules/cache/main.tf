@@ -1,22 +1,11 @@
 resource "aws_elasticache_subnet_group" "this" {
-  name       = "${var.prefix}-redis-subnet-group"
-  subnet_ids = var.data_subnet_ids
+  # TODO: Configure ElastiCache subnet group (name, subnet_ids = var.data_subnet_ids) (see Section 4.5)
 }
 
 resource "aws_elasticache_replication_group" "this" {
-  replication_group_id       = "${var.prefix}-redis"
-  description                = "Antre queue counters and current ticket cache"
-  engine                     = "redis"
-  engine_version             = "7.1"
-  node_type                  = "cache.t3.micro"
-  num_cache_clusters         = 1
-  port                       = 6379
-  parameter_group_name       = "default.redis7"
-  subnet_group_name          = aws_elasticache_subnet_group.this.name
-  security_group_ids         = [var.redis_sg_id]
-  at_rest_encryption_enabled = true
-  transit_encryption_enabled = false
-  # TODO: Set automatic_failover_enabled appropriately for num_cache_clusters = 1 (see Section 4.5)
-  automatic_failover_enabled = false
-  tags                       = { Name = "${var.prefix}-redis" }
+  # TODO: Configure Redis OSS 7.1 replication group (replication_group_id, description, engine,
+  #       engine_version, node_type, num_cache_clusters, port, parameter_group_name,
+  #       subnet_group_name, security_group_ids, encryption, automatic_failover_enabled = false) (see Section 4.5)
+
+  tags = { Name = "${var.prefix}-redis" }
 }
