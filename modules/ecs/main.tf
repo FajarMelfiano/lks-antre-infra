@@ -1,134 +1,40 @@
 locals {
-  # Environment variables injected from SSM Parameter Store (name = parameter key)
-  secrets = {
-    "queue-api" = {
-      DATABASE_URL = "database-url"
-      REDIS_URL    = "redis-url"
-      SQS_URL      = "sqs-url"
-      AWS_REGION   = "aws-region"
-      PORT         = "port-api"
-      CLINIC_NAME  = "clinic-name"
-    }
-    "notifier" = {
-      SQS_URL        = "sqs-url"
-      DYNAMODB_TABLE = "dynamodb-table"
-      AWS_REGION     = "aws-region"
-      PORT           = "port-notifier"
-    }
-    "frontend" = {}
-  }
-
-  # Plain (non-secret) environment variables
-  environment = {
-    "queue-api" = { NODE_ENV = "production" }
-    "notifier"  = { APP_ENV = "production", RETENTION_DAYS = "30" }
-    "frontend"  = {}
-  }
+  # TODO: Define SSM secret mappings and plain environment variables per service (see Section 3.5 & 4.12)
 }
 
 resource "aws_ecs_cluster" "this" {
-  name = "${var.prefix}-cluster"
-
-  setting {
-    name  = "containerInsights"
-    value = "enabled"
-  }
-
-  tags = { Name = "${var.prefix}-cluster" }
+  # TODO: Configure ECS cluster "${var.prefix}-cluster" with containerInsights enabled (see Section 4.12)
 }
 
 resource "aws_ecs_cluster_capacity_providers" "this" {
-  cluster_name       = aws_ecs_cluster.this.name
-  capacity_providers = ["FARGATE"]
-
-  default_capacity_provider_strategy {
-    capacity_provider = "FARGATE"
-    weight            = 1
-  }
+  # TODO: Attach FARGATE capacity provider and default strategy (see Section 4.12)
 }
 
 resource "aws_cloudwatch_log_group" "this" {
-  for_each          = var.services
-  name              = "/ecs/${var.prefix}-${each.key}"
-  retention_in_days = 14
-  tags              = { Name = "/ecs/${var.prefix}-${each.key}" }
+  for_each = var.services
+
+  # TODO: Create CloudWatch Log Group "/ecs/${var.prefix}-${each.key}" with 14-day retention (see Section 4.12)
 }
 
 resource "aws_ecs_task_definition" "this" {
-  for_each                 = var.services
-  family                   = "${var.prefix}-${each.key}-td"
-  requires_compatibilities = ["FARGATE"]
-  network_mode             = "awsvpc"
-  cpu                      = each.value.cpu
-  memory                   = each.value.memory
-  execution_role_arn       = var.lab_role_arn
-  task_role_arn            = var.lab_role_arn
+  for_each = var.services
 
-  runtime_platform {
-    operating_system_family = "LINUX"
-    cpu_architecture        = "X86_64"
-  }
-
-  container_definitions = jsonencode([{
-    name      = each.value.container_name
-    image     = "${var.repository_urls[each.key]}:latest"
-    essential = true
-    portMappings = [{
-      containerPort = each.value.port
-      protocol      = "tcp"
-    }]
-    environment = [for k, v in local.environment[each.key] : { name = k, value = v }]
-    secrets     = [for k, p in local.secrets[each.key] : { name = k, value = var.ssm_parameter_arns[p] }]
-    logConfiguration = {
-      logDriver = "awslogs"
-      options = {
-        awslogs-group         = "/ecs/${each.key}"
-        awslogs-region        = var.aws_region
-        awslogs-stream-prefix = each.key
-      }
-    }
-  }])
-
-  tags = { Name = "${var.prefix}-${each.key}-td" }
+  # TODO: Configure Fargate X86_64 task definition using var.lab_role_arn,
+  #       container_definitions (portMappings, environment, secrets, awslogs) (see Section 4.12)
 }
 
 resource "aws_ecs_service" "this" {
-  for_each                          = var.services
-  name                              = "${var.prefix}-${each.key}-svc"
-  cluster                           = aws_ecs_cluster.this.id
-  task_definition                   = aws_ecs_task_definition.this[each.key].arn
-  desired_count                     = 2
-  launch_type                       = "FARGATE"
-  health_check_grace_period_seconds = 60
-  propagate_tags                    = "SERVICE"
+  for_each = var.services
 
-  network_configuration {
-    subnets          = var.private_subnet_ids
-    security_groups  = [var.ecs_sg_id]
-    assign_public_ip = false
-  }
-
-  load_balancer {
-    target_group_arn = var.target_group_arns[each.key]
-    container_name   = each.value.container_name
-    container_port   = each.value.port
-  }
-
-  deployment_circuit_breaker {
-    enable   = true
-    rollback = true
-  }
-
-  # The CI/CD pipeline registers new task definition revisions
-  lifecycle {
-    ignore_changes = [task_definition, desired_count]
-  }
-
-  tags = { Name = "${var.prefix}-${each.key}-svc" }
+  # TODO: Configure ECS Fargate service in private_subnet_ids with ecs_sg_id,
+  #       load_balancer target_group_arns, deployment_circuit_breaker, and lifecycle ignore_changes (see Section 4.12)
 }
 
-# ---------- Auto scaling for the queue-api service
-# TODO: Register the queue-api service as a scalable target (min 2, max 6 tasks)
-# TODO: Add a target tracking policy named lks-antre-queue-api-cpu-target that keeps
-#       the average CPU utilization of the service at 60%
-#       (scale-out cooldown 60 seconds, scale-in cooldown 120 seconds)
+resource "aws_appautoscaling_target" "queue_api" {
+  # TODO: Register the queue-api service as a scalable target (min 2, max 6 tasks) (see Section 4.12)
+}
+
+resource "aws_appautoscaling_policy" "queue_api_cpu" {
+  # TODO: Add target tracking policy "${var.prefix}-queue-api-cpu-target" for 60% CPU
+  #       (scale-out cooldown 60s, scale-in cooldown 120s) (see Section 4.12)
+}

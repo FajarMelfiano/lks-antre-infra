@@ -1,75 +1,24 @@
 resource "aws_lb" "this" {
-  name               = "${var.prefix}-alb"
-  internal           = false
-  load_balancer_type = "application"
-  security_groups    = [var.alb_sg_id]
-  subnets            = var.public_subnet_ids
-
-  access_logs {
-    bucket  = var.log_bucket
-    prefix  = "alb-logs"
-    enabled = true
-  }
-
-  tags = { Name = "${var.prefix}-alb" }
+  # TODO: Configure internet-facing Application Load Balancer, security group,
+  #       public subnets, access_logs (prefix "alb-logs"), and Name tag (see Section 4.11)
 }
 
 resource "aws_lb_target_group" "this" {
-  for_each             = var.services
-  name                 = "${var.prefix}-tg-${each.key}"
-  port                 = each.value.port
-  protocol             = "HTTP"
-  target_type          = "ip"
-  vpc_id               = var.vpc_id
-  deregistration_delay = 30
+  for_each = var.services
 
-  health_check {
-    path                = "/health"
-    matcher             = "200"
-    interval            = 15
-    timeout             = 5
-    healthy_threshold   = 2
-    unhealthy_threshold = 3
-  }
-
-  tags = { Name = "${var.prefix}-tg-${each.key}" }
+  # TODO: Configure target group (port, HTTP, target_type = "ip", vpc_id,
+  #       deregistration_delay, and /health check settings) (see Section 4.11)
 }
 
 resource "aws_lb_listener" "http" {
-  load_balancer_arn = aws_lb.this.arn
-  port              = 80
-  protocol          = "HTTP"
-
-  default_action {
-    type             = "forward"
-    target_group_arn = aws_lb_target_group.this["frontend"].arn
-  }
+  # TODO: Configure HTTP port 80 listener on aws_lb.this with default forward action
+  #       to the frontend target group (see Section 4.11)
 }
 
 resource "aws_lb_listener_rule" "notifier" {
-  listener_arn = aws_lb_listener.http.arn
-  priority     = 20
-  action {
-    type             = "forward"
-    target_group_arn = aws_lb_target_group.this["notifier"].arn
-  }
-  condition {
-    path_pattern {
-      values = ["/api/notify/*"]
-    }
-  }
+  # TODO: Configure listener rule (priority 20) forwarding /api/notify/* to notifier (see Section 4.11)
 }
 
 resource "aws_lb_listener_rule" "api" {
-  listener_arn = aws_lb_listener.http.arn
-  priority     = 10
-  action {
-    type             = "forward"
-    target_group_arn = aws_lb_target_group.this["queue-api"].arn
-  }
-  condition {
-    path_pattern {
-      values = ["/api/*"]
-    }
-  }
+  # TODO: Configure listener rule (priority 10) forwarding /api/* to queue-api (see Section 4.11)
 }
